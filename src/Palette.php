@@ -53,10 +53,7 @@ class Palette
      */
     private function actions(CommandPalettePlugin $plugin): array
     {
-        return array_values(array_map(
-            fn (PaletteAction $action): PaletteItem => $action->toItem(),
-            array_filter($plugin->getActions(), fn (PaletteAction $action): bool => $action->isVisible()),
-        ));
+        return array_map(fn (PaletteAction $action): PaletteItem => $action->toItem(), $plugin->getVisibleActions());
     }
 
     /**

@@ -23,6 +23,8 @@ final class PaletteAction
 
     protected bool|Closure $opensInNewTab = false;
 
+    protected bool|Closure $pinned = false;
+
     public function __construct(
         protected string|Closure $title,
     ) {}
@@ -56,6 +58,16 @@ final class PaletteAction
         return $this;
     }
 
+    /**
+     * Also shows the action as a button at the end of the top bar, and first in the palette.
+     */
+    public function pinned(bool|Closure $condition = true): static
+    {
+        $this->pinned = $condition;
+
+        return $this;
+    }
+
     public function visible(bool|Closure $condition = true): static
     {
         $this->visible = $condition;
@@ -73,6 +85,11 @@ final class PaletteAction
     public function isVisible(): bool
     {
         return (bool) value($this->visible);
+    }
+
+    public function isPinned(): bool
+    {
+        return (bool) value($this->pinned);
     }
 
     public function getTitle(): string

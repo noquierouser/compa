@@ -37,8 +37,11 @@ public function panel(Panel $panel): Panel
 
 The plugin turns off Filament's own global search and renders the bar in its place
 (the `GLOBAL_SEARCH_BEFORE` render hook). That hook is in the top bar, so the palette is not
-shown on panels that use `->topbar(false)`. The bar sits in the middle of the top bar, or at
-its end on panels that use `->topNavigation()`. Results follow the panel's SPA mode.
+shown on panels that use `->topbar(false)`. Results follow the panel's SPA mode.
+
+The bar takes the middle of the top bar, so it does not share it with a menu: on panels that
+use `->topNavigation()` the plugin switches the navigation to Filament's side menu, fully
+collapsible behind the menu button.
 
 Records are listed for the resources that Filament can search globally: those with a
 `$recordTitleAttribute` or `getGloballySearchableAttributes()`, and a view or edit page or a
@@ -63,6 +66,27 @@ CommandPalettePlugin::make()->actions([
         ->visible(fn (): bool => OrderResource::canCreate()),
 ]);
 ```
+
+### Pinned actions
+
+A pinned action is also shown as a button at the end of the top bar, next to the user menu,
+and comes first in the palette:
+
+```php
+CommandPalettePlugin::make()
+    ->pinnedActionsLabel('New')     // text of the button that groups several pinned actions
+    ->iconPinnedActions()           // optional: one icon button per action instead
+    ->actions([
+        PaletteAction::make('New order')
+            ->icon(Heroicon::Plus)
+            ->url(fn (): string => OrderResource::getUrl('create'))
+            ->pinned(),
+    ]);
+```
+
+A single pinned action is a button with its title; several are grouped in one button with a
+menu. On small screens the buttons are hidden, and the pinned actions remain the first rows
+of the palette.
 
 ## Configuration
 

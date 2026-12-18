@@ -9,12 +9,10 @@
     $prefix = $plugin->getCommandPrefix();
     $position = 0;
     $count = array_sum(array_map(count(...), $groups));
-    // A top navigation already fills the middle of the bar, so the palette stays at its end.
-    $isInline = filament()->hasTopNavigation();
 @endphp
 
 <div
-    @class(['compa', 'compa-inline' => $isInline])
+    class="compa"
     style="--compa-max-width: {{ $plugin->getMaxWidth() }}"
     x-data="compaPalette"
     x-on:keydown.window="shortcut($event)"
@@ -39,8 +37,6 @@
         .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
         .compa-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .compa-detail { flex-shrink: 1; min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--gray-500); }
-        .compa-inline { flex: 0 1 16rem; margin-inline: 0 .5rem; }
-        .compa-inline .compa-panel { inset-inline: auto 0; width: min(28rem, 90vw); }
         .compa-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         .compa-empty { padding: 1rem; font-size: .875rem; color: var(--gray-500); }
         .compa-help { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem .75rem; border-top: 1px solid var(--gray-200); font-size: .75rem; color: var(--gray-500); }
@@ -58,12 +54,12 @@
         /* From this width there is room for the bar in the middle of the window. */
         @media (min-width: 64rem) {
             .fi-topbar { position: relative; }
-            .compa:not(.compa-inline) { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
+            .compa { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
         }
 
         @media (max-width: 40rem) {
             .compa-key, .compa-help { display: none; }
-            .compa-panel, .compa-inline .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; width: auto; }
+            .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; }
         }
     </style>
 

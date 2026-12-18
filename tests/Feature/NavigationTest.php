@@ -80,15 +80,15 @@ class NavigationTest extends TestCase
         $this->assertMatchesRegularExpression('#href="/here"\s+id=#', $html);
     }
 
-    public function test_the_bar_leaves_the_middle_to_a_top_navigation(): void
+    public function test_a_top_navigation_moves_behind_the_menu_button(): void
     {
         $this->actingAsUser();
-
-        $this->assertStringNotContainsString('class="compa compa-inline"', Livewire::test(CommandPalette::class)->html());
-
         Filament::getCurrentPanel()->topNavigation();
 
-        $this->assertStringContainsString('class="compa compa-inline"', Livewire::test(CommandPalette::class)->html());
+        $this->get('/admin/authors')
+            ->assertOk()
+            ->assertDontSee('fi-body-has-top-navigation')
+            ->assertSee('fi-body-has-sidebar-fully-collapsible-on-desktop');
     }
 
     public function test_results_follow_the_spa_mode_of_the_panel(): void

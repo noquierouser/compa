@@ -49,6 +49,10 @@ class CommandPalettePlugin implements Plugin
 
     protected ?Closure $normalizer = null;
 
+    protected string|Closure|null $pinnedActionsLabel = null;
+
+    protected bool $hasIconPinnedActions = false;
+
     public function getId(): string
     {
         return self::ID;
@@ -74,14 +78,17 @@ class CommandPalettePlugin implements Plugin
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn (): string => Filament::auth()->check()
-                    ? Blade::render('@livewire(\\'.CommandPalette::class.'::class)')
+                    ? Blade::render('@livewire(\\'.CommandPalette::class.'::class)').view('compa::pinned-actions', ['plugin' => $this])->render()
                     : '',
             );
     }
 
     public function boot(Panel $panel): void
     {
-        //
+        // The bar takes the middle of the top bar, so a top navigation moves behind the menu button.
+        if ($panel->hasTopNavigation()) {
+            $panel->topNavigation(false)->sidebarFullyCollapsibleOnDesktop();
+        }
     }
 
     /**
@@ -158,6 +165,26 @@ class CommandPalettePlugin implements Plugin
         return $this;
     }
 
+    /**
+     * The text of the button that groups the pinned actions when there are several.
+     */
+    public function pinnedActionsLabel(string|Closure|null $label): static
+    {
+        $this->pinnedActionsLabel = $label;
+
+        return $this;
+    }
+
+    /**
+     * Shows every pinned action as a button with only its icon, instead of text or a menu.
+     */
+    public function iconPinnedActions(bool $condition = true): static
+    {
+        $this->hasIconPinnedActions = $condition;
+
+        return $this;
+    }
+
     public function normalizeUsing(Closure $callback): static
     {
         $this->normalizer = $callback;
@@ -171,6 +198,42 @@ class CommandPalettePlugin implements Plugin
     public function getActions(): array
     {
         return $this->actions;
+    }
+
+    /**
+     * The actions the current user may run, with the pinned ones first.
+     *
+     * @return array<int, PaletteAction>
+     */
+    public function getVisibleActions(): array
+    {
+        $actions = array_filter($this->actions, fn (PaletteAction $action): bool => $action->isVisible());
+
+        return [
+            ...array_filter($actions, fn (PaletteAction $action): bool => $action->isPinned()),
+            ...array_filter($actions, fn (PaletteAction $action): bool => ! $action->isPinned()),
+        ];
+    }
+
+    /**
+     * @return array<int, PaletteItem>
+     */
+    public function getPinnedItems(): array
+    {
+        return array_values(array_map(
+            fn (PaletteAction $action): PaletteItem => $action->toItem(),
+            array_filter($this->getVisibleActions(), fn (PaletteAction $action): bool => $action->isPinned()),
+        ));
+    }
+
+    public function getPinnedActionsLabel(): string
+    {
+        return (string) (value($this->pinnedActionsLabel) ?? __('compa::palette.groups.actions'));
+    }
+
+    public function hasIconPinnedActions(): bool
+    {
+        return $this->hasIconPinnedActions;
     }
 
     public function getPlaceholder(): string
