@@ -13,6 +13,8 @@ return [
         'pages' => 'Go to',
     ],
 
+    'count' => ':count result|:count results',
+
     'empty' => 'No results for “:query”.',
 
     'help' => [

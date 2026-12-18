@@ -4,6 +4,7 @@ namespace Noquierouser\Compa\Tests\Feature;
 
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
+use Filament\Support\Facades\FilamentView;
 use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 use Noquierouser\Compa\CommandPalettePlugin;
@@ -35,7 +36,7 @@ class NavigationTest extends TestCase
         $this->assertSame([], $this->results('settings'));
         $this->assertSame([], $this->results('secret'));
         $this->assertEquals(
-            ['Go to' => [new PaletteItem('Billing', '/billing', null, 'System · Settings')]],
+            ['Go to' => [new PaletteItem('Billing', '/billing', null, 'System · Settings', false)]],
             $this->paletteGroups('billing'),
         );
     }
@@ -62,6 +63,52 @@ class NavigationTest extends TestCase
 
         $this->assertSame(['Go to' => ['Q&A']], $this->results('q&a'));
         $this->assertStringContainsString('<svg data-custom></svg>', Livewire::test(CommandPalette::class)->html());
+    }
+
+    public function test_links_open_in_a_new_tab_when_asked(): void
+    {
+        $this->addNavigation(NavigationItem::make('Docs')->url('https://example.com/docs')->openUrlInNewTab());
+        CommandPalettePlugin::get()->actions([
+            PaletteAction::make('Help')->url('https://example.com/help')->openUrlInNewTab(),
+            PaletteAction::make('Here')->url('/here'),
+        ]);
+
+        $html = Livewire::test(CommandPalette::class)->html();
+
+        $this->assertMatchesRegularExpression('#href="https://example.com/docs" target="_blank"#', $html);
+        $this->assertMatchesRegularExpression('#href="https://example.com/help" target="_blank"#', $html);
+        $this->assertMatchesRegularExpression('#href="/here"\s+id=#', $html);
+    }
+
+    public function test_the_bar_leaves_the_middle_to_a_top_navigation(): void
+    {
+        $this->actingAsUser();
+
+        $this->assertStringNotContainsString('class="compa compa-inline"', Livewire::test(CommandPalette::class)->html());
+
+        Filament::getCurrentPanel()->topNavigation();
+
+        $this->assertStringContainsString('class="compa compa-inline"', Livewire::test(CommandPalette::class)->html());
+    }
+
+    public function test_results_follow_the_spa_mode_of_the_panel(): void
+    {
+        $this->actingAsUser();
+        FilamentView::spa();
+
+        $this->assertMatchesRegularExpression('#href="[^"]+/admin/authors" wire:navigate#', Livewire::test(CommandPalette::class)->html());
+    }
+
+    public function test_the_number_of_results_is_announced_outside_the_list(): void
+    {
+        $this->actingAsUser();
+
+        Livewire::test(CommandPalette::class)
+            ->assertSeeHtml('role="status"')
+            ->assertSee('4 results')
+            ->set('query', 'nothing here')
+            ->assertSee('No results for')
+            ->assertDontSeeHtml('<p class="compa-empty">');
     }
 
     public function test_resources_with_the_same_label_do_not_replace_each_other(): void

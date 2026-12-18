@@ -102,6 +102,20 @@ class ConfigurationTest extends TestCase
         PaletteAction::make('Broken')->toItem();
     }
 
+    public function test_action_title_is_resolved_on_each_request(): void
+    {
+        $this->actingAsUser();
+        CommandPalettePlugin::get()->actions([
+            PaletteAction::make(fn (): string => __('compa::palette.aria.search'))->url('/a'),
+        ]);
+
+        $this->assertSame(['Search'], $this->results('')['Actions']);
+
+        $this->app->setLocale('es');
+
+        $this->assertSame(['Buscar'], $this->results('')['Acciones']);
+    }
+
     public function test_texts_are_translated(): void
     {
         $this->actingAsUser();

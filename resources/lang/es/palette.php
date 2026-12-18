@@ -13,6 +13,8 @@ return [
         'pages' => 'Ir a',
     ],
 
+    'count' => ':count resultado|:count resultados',
+
     'empty' => 'No hay resultados para «:query».',
 
     'help' => [

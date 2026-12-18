@@ -95,7 +95,7 @@ class Palette
             $label = $this->plainText($item->getLabel());
 
             if (filled($item->getUrl())) {
-                $pages[] = new PaletteItem($label, $item->getUrl(), $item->getIcon(), implode(' · ', $path));
+                $pages[] = new PaletteItem($label, $item->getUrl(), $item->getIcon(), implode(' · ', $path), $item->shouldOpenUrlInNewTab());
             }
 
             $pages = [...$pages, ...$this->navigationItems(collect($item->getChildItems()), [...$path, $label])];

@@ -21,11 +21,16 @@ final class PaletteAction
 
     protected bool|Closure $visible = true;
 
+    protected bool|Closure $opensInNewTab = false;
+
     public function __construct(
-        protected string $title,
+        protected string|Closure $title,
     ) {}
 
-    public static function make(string $title): static
+    /**
+     * A closure is resolved on every request, when the locale of the user is already set.
+     */
+    public static function make(string|Closure $title): static
     {
         return new self($title);
     }
@@ -40,6 +45,13 @@ final class PaletteAction
     public function url(string|Closure $url): static
     {
         $this->url = $url;
+
+        return $this;
+    }
+
+    public function openUrlInNewTab(bool|Closure $condition = true): static
+    {
+        $this->opensInNewTab = $condition;
 
         return $this;
     }
@@ -65,7 +77,7 @@ final class PaletteAction
 
     public function getTitle(): string
     {
-        return $this->title;
+        return (string) value($this->title);
     }
 
     public function getIcon(): string|BackedEnum|Htmlable|null
@@ -78,7 +90,7 @@ final class PaletteAction
         $url = (string) value($this->url);
 
         if ($url === '') {
-            throw new LogicException("The palette action [{$this->title}] has no URL. Set one with url().");
+            throw new LogicException("The palette action [{$this->getTitle()}] has no URL. Set one with url().");
         }
 
         return $url;
@@ -86,6 +98,6 @@ final class PaletteAction
 
     public function toItem(): PaletteItem
     {
-        return new PaletteItem($this->getTitle(), $this->getUrl(), $this->getIcon());
+        return new PaletteItem($this->getTitle(), $this->getUrl(), $this->getIcon(), opensInNewTab: (bool) value($this->opensInNewTab));
     }
 }

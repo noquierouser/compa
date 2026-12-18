@@ -2,15 +2,19 @@
     use Filament\Support\Enums\IconSize;
     use Filament\Support\Icons\Heroicon;
 
+    use function Filament\Support\generate_href_html;
     use function Filament\Support\generate_icon_html;
 
     /** @var \Noquierouser\Compa\CommandPalettePlugin $plugin */
     $prefix = $plugin->getCommandPrefix();
     $position = 0;
+    $count = array_sum(array_map(count(...), $groups));
+    // A top navigation already fills the middle of the bar, so the palette stays at its end.
+    $isInline = filament()->hasTopNavigation();
 @endphp
 
 <div
-    class="compa"
+    @class(['compa', 'compa-inline' => $isInline])
     style="--compa-max-width: {{ $plugin->getMaxWidth() }}"
     x-data="compaPalette"
     x-on:keydown.window="shortcut($event)"
@@ -35,6 +39,9 @@
         .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
         .compa-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .compa-detail { flex-shrink: 1; min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--gray-500); }
+        .compa-inline { flex: 0 1 16rem; margin-inline: 0 .5rem; }
+        .compa-inline .compa-panel { inset-inline: auto 0; width: min(28rem, 90vw); }
+        .compa-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         .compa-empty { padding: 1rem; font-size: .875rem; color: var(--gray-500); }
         .compa-help { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem .75rem; border-top: 1px solid var(--gray-200); font-size: .75rem; color: var(--gray-500); }
         .dark .compa-field { border-color: rgb(255 255 255 / .15); background: rgb(255 255 255 / .05); color: var(--gray-400); }
@@ -51,12 +58,12 @@
         /* From this width there is room for the bar in the middle of the window. */
         @media (min-width: 64rem) {
             .fi-topbar { position: relative; }
-            .compa { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
+            .compa:not(.compa-inline) { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
         }
 
         @media (max-width: 40rem) {
             .compa-key, .compa-help { display: none; }
-            .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; }
+            .compa-panel, .compa-inline .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; width: auto; }
         }
     </style>
 
@@ -96,13 +103,13 @@
             x-ref="list"
             data-query="{{ $query }}"
         >
-            @forelse ($groups as $label => $items)
+            @foreach ($groups as $label => $items)
                 <div role="group" aria-labelledby="compa-group-{{ $loop->index }}" wire:key="{{ $label }}">
                     <div class="compa-group" id="compa-group-{{ $loop->index }}">{{ $label }}</div>
 
                     @foreach ($items as $item)
                         <a
-                            href="{{ $item->url }}"
+                            {{ generate_href_html($item->url, $item->opensInNewTab) }}
                             id="compa-option-{{ $position }}"
                             class="compa-option"
                             role="option"
@@ -120,10 +127,13 @@
                         </a>
                     @endforeach
                 </div>
-            @empty
-                <p class="compa-empty">{{ __('compa::palette.empty', ['query' => trim($query)]) }}</p>
-            @endforelse
+            @endforeach
         </div>
+
+        {{-- Outside the listbox, which may only hold options, and announced on every change. --}}
+        <p @class(['compa-empty' => $count === 0, 'compa-status' => $count > 0]) role="status" aria-live="polite">
+            {{ $count === 0 ? __('compa::palette.empty', ['query' => trim($query)]) : trans_choice('compa::palette.count', $count, ['count' => $count]) }}
+        </p>
 
         <div class="compa-help">
             <span>↑ ↓ {{ __('compa::palette.help.move') }}</span>
@@ -164,13 +174,20 @@
 
                 shortcut(event) {
                     // The text editors already use it to insert a link.
-                    if (event.defaultPrevented || (this.ignoreSelectors && event.target.closest?.(this.ignoreSelectors))) return
-                    if (event.key.toLowerCase() !== this.shortcutKey || ! (event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+                    if (typeof event.key !== 'string' || event.defaultPrevented || (this.ignoreSelectors && event.target.closest?.(this.ignoreSelectors))) return
+                    if (! this.isShortcutKey(event) || ! (event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
 
                     event.preventDefault()
                     this.$refs.input.focus()
                     this.$refs.input.select()
                     this.open()
+                },
+
+                // On layouts without Latin letters the key is matched by its position.
+                isShortcutKey(event) {
+                    return /^[a-z]$/i.test(event.key) || ! /^[a-z]$/.test(this.shortcutKey)
+                        ? event.key.toLowerCase() === this.shortcutKey
+                        : event.code === 'Key' + this.shortcutKey.toUpperCase()
                 },
 
                 open() {
@@ -185,9 +202,11 @@
                     this.openWhenReady = null
                 },
 
-                // Livewire also announces the first load, when there is nothing to reset.
+                // Livewire also announces the first load, when the bar may already be in use.
                 reset() {
-                    if (this.text !== '' && document.activeElement !== this.$refs.input) {
+                    if (document.activeElement === this.$refs.input) return
+
+                    if (this.text !== '') {
                         this.text = ''
                         this.changed()
                     }
@@ -245,11 +264,20 @@
                     if (! option) return
 
                     this.close()
-                    newTab ? window.open(option.href, '_blank', 'noopener') : window.location.assign(option.href)
+
+                    if (newTab || option.target === '_blank') {
+                        window.open(option.href, '_blank', 'noopener')
+                    } else if (option.getAttributeNames().some((name) => name.startsWith('wire:navigate'))) {
+                        // The bar outlives the navigation, so it must not keep the focus or the text.
+                        this.$refs.input.blur()
+                        Livewire.navigate(option.href)
+                    } else {
+                        window.location.assign(option.href)
+                    }
                 },
 
                 keydown(event) {
-                    if (event.isComposing) return
+                    if (event.isComposing || typeof event.key !== 'string') return
 
                     if (event.key === 'Escape') {
                         event.preventDefault()

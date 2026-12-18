@@ -16,5 +16,6 @@ final readonly class PaletteItem
         public string $url,
         public string|BackedEnum|Htmlable|null $icon = Heroicon::OutlinedDocument,
         public ?string $detail = null,
+        public bool $opensInNewTab = false,
     ) {}
 }

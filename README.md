@@ -14,8 +14,8 @@ pages, like VS Code.
 ## Requirements
 
 - PHP `^8.3`
-- Filament `^5.0`
-- Livewire `^4.0`
+- Filament `^5.12`
+- Livewire `^4.4`
 
 ## Installation
 
@@ -37,7 +37,8 @@ public function panel(Panel $panel): Panel
 
 The plugin turns off Filament's own global search and renders the bar in its place
 (the `GLOBAL_SEARCH_BEFORE` render hook). That hook is in the top bar, so the palette is not
-shown on panels that use `->topbar(false)`.
+shown on panels that use `->topbar(false)`. The bar sits in the middle of the top bar, or at
+its end on panels that use `->topNavigation()`. Results follow the panel's SPA mode.
 
 Records are listed for the resources that Filament can search globally: those with a
 `$recordTitleAttribute` or `getGloballySearchableAttributes()`, and a view or edit page or a
@@ -47,7 +48,8 @@ Records are listed for the resources that Filament can search globally: those wi
 
 Actions are the fixed commands at the top of the palette. The URL and the visibility
 accept closures, so they are evaluated on every request against the current user.
-Every action needs a URL:
+Every action needs a URL. Pass a closure as the title to translate it, and call
+`->openUrlInNewTab()` for links that leave the panel:
 
 ```php
 use Filament\Support\Icons\Heroicon;
