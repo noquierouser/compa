@@ -1,0 +1,268 @@
+@php
+    use Filament\Support\Enums\IconSize;
+    use Filament\Support\Icons\Heroicon;
+
+    use function Filament\Support\generate_icon_html;
+
+    /** @var \Noquierouser\Compa\CommandPalettePlugin $plugin */
+    $prefix = $plugin->getCommandPrefix();
+    $position = 0;
+@endphp
+
+<div
+    class="compa"
+    style="--compa-max-width: {{ $plugin->getMaxWidth() }}"
+    x-data="compaPalette"
+    x-on:keydown.window="shortcut($event)"
+    x-on:click.outside="close()"
+    x-on:focusout="if (! $el.contains($event.relatedTarget)) close()"
+    x-on:livewire:navigated.window="reset()"
+>
+    <style>
+        .compa { position: relative; flex: 1; min-width: 0; max-width: var(--compa-max-width, 40rem); margin-inline: auto .5rem; }
+        .compa-field { display: flex; align-items: center; gap: .5rem; height: 2.25rem; padding-inline: .75rem; border: 1px solid var(--gray-300); border-radius: .5rem; background: var(--gray-50); color: var(--gray-500); transition: border-color .1s, background-color .1s; }
+        .compa-field:hover { border-color: var(--gray-400); }
+        .compa-field:focus-within { border-color: var(--primary-600); background: #fff; box-shadow: 0 0 0 1px var(--primary-600); }
+        .compa-input { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--gray-950); font-size: .875rem; outline: none; box-shadow: none; }
+        .compa-input::placeholder { color: var(--gray-500); }
+        .compa-key { flex-shrink: 0; padding: .0625rem .375rem; border: 1px solid var(--gray-300); border-radius: .25rem; font-size: .6875rem; line-height: 1rem; color: var(--gray-500); }
+        .compa-panel { position: absolute; inset-inline: 0; top: calc(100% + .375rem); z-index: 40; overflow: hidden; border: 1px solid var(--gray-200); border-radius: .5rem; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+        .compa-list { max-height: min(28rem, 70vh); overflow-y: auto; padding: .25rem; }
+        .compa-group { padding: .5rem .5rem .25rem; font-size: .6875rem; font-weight: 600; color: var(--gray-500); }
+        .compa-option { display: flex; align-items: center; gap: .625rem; padding: .4375rem .5rem; border-radius: .375rem; font-size: .875rem; color: var(--gray-950); scroll-margin-block: 2rem; }
+        .compa-option svg { flex-shrink: 0; color: var(--gray-500); }
+        .compa-option[aria-selected='true'] { background: var(--primary-600); color: #fff; }
+        .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
+        .compa-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .compa-detail { flex-shrink: 1; min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--gray-500); }
+        .compa-empty { padding: 1rem; font-size: .875rem; color: var(--gray-500); }
+        .compa-help { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem .75rem; border-top: 1px solid var(--gray-200); font-size: .75rem; color: var(--gray-500); }
+        .dark .compa-field { border-color: rgb(255 255 255 / .15); background: rgb(255 255 255 / .05); color: var(--gray-400); }
+        .dark .compa-field:hover { border-color: rgb(255 255 255 / .3); }
+        .dark .compa-field:focus-within { border-color: var(--primary-500); background: var(--gray-900); }
+        .dark .compa-input, .dark .compa-option { color: #fff; }
+        .dark :is(.compa-key, .compa-group, .compa-option svg, .compa-detail, .compa-empty, .compa-help) { color: var(--gray-400); }
+        .dark .compa-input::placeholder { color: var(--gray-400); }
+        .dark .compa-key { border-color: rgb(255 255 255 / .2); }
+        .dark .compa-panel { border-color: rgb(255 255 255 / .15); background: var(--gray-900); }
+        .dark .compa-help { border-color: rgb(255 255 255 / .1); }
+        .dark .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
+
+        /* From this width there is room for the bar in the middle of the window. */
+        @media (min-width: 64rem) {
+            .fi-topbar { position: relative; }
+            .compa { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
+        }
+
+        @media (max-width: 40rem) {
+            .compa-key, .compa-help { display: none; }
+            .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; }
+        }
+    </style>
+
+    <div class="compa-field" x-on:click="$refs.input.focus()">
+        {{ generate_icon_html(Heroicon::MagnifyingGlass, size: IconSize::Small) }}
+
+        <input
+            type="text"
+            class="compa-input"
+            x-ref="input"
+            x-model="text"
+            x-on:focus="open()"
+            x-on:click="open()"
+            x-on:input="changed()"
+            x-on:keydown="keydown($event)"
+            placeholder="{{ $plugin->getPlaceholder() }}"
+            maxlength="{{ $plugin->getMaxQueryLength() }}"
+            autocomplete="off"
+            spellcheck="false"
+            role="combobox"
+            aria-label="{{ __('compa::palette.aria.search') }}"
+            aria-autocomplete="list"
+            aria-controls="compa-list"
+            x-bind:aria-expanded="isOpen"
+            x-bind:aria-activedescendant="isOpen && active !== null ? `compa-option-${active}` : null"
+        />
+
+        <kbd class="compa-key" x-text="(isMac ? '⌘ ' : 'Ctrl ') + keyLabel">{{ 'Ctrl ' . mb_strtoupper($plugin->getShortcut()) }}</kbd>
+    </div>
+
+    <div class="compa-panel" x-show="isOpen" x-cloak x-on:mousedown.prevent>
+        <div
+            id="compa-list"
+            class="compa-list"
+            role="listbox"
+            aria-label="{{ __('compa::palette.aria.results') }}"
+            x-ref="list"
+            data-query="{{ $query }}"
+        >
+            @forelse ($groups as $label => $items)
+                <div role="group" aria-labelledby="compa-group-{{ $loop->index }}" wire:key="{{ $label }}">
+                    <div class="compa-group" id="compa-group-{{ $loop->index }}">{{ $label }}</div>
+
+                    @foreach ($items as $item)
+                        <a
+                            href="{{ $item->url }}"
+                            id="compa-option-{{ $position }}"
+                            class="compa-option"
+                            role="option"
+                            tabindex="-1"
+                            aria-selected="false"
+                            data-position="{{ $position++ }}"
+                            x-on:mousemove="select(Number($el.dataset.position), false)"
+                            x-on:click="close()"
+                        >
+                            {{ generate_icon_html($item->icon ?? Heroicon::OutlinedDocument, size: IconSize::Small) }}
+                            <span class="compa-title">{{ $item->title }}</span>
+                            @if (filled($item->detail))
+                                <span class="compa-detail">{{ $item->detail }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            @empty
+                <p class="compa-empty">{{ __('compa::palette.empty', ['query' => trim($query)]) }}</p>
+            @endforelse
+        </div>
+
+        <div class="compa-help">
+            <span>↑ ↓ {{ __('compa::palette.help.move') }}</span>
+            <span>Enter {{ __('compa::palette.help.open') }}</span>
+            <span>Esc {{ __('compa::palette.help.close') }}</span>
+            @if (filled($prefix))
+                <span>{{ $prefix }} {{ __('compa::palette.help.command') }}</span>
+            @endif
+        </div>
+    </div>
+
+    @script
+        <script>
+            Alpine.data('compaPalette', () => ({
+                isOpen: false,
+                isMac: /mac/i.test(navigator.platform),
+                text: '',
+                active: 0,
+                openWhenReady: null,
+                timeout: null,
+                removeHook: null,
+                shortcutKey: @js($plugin->getShortcut()),
+                keyLabel: @js(mb_strtoupper($plugin->getShortcut())),
+                ignoreSelectors: @js($plugin->getIgnoreShortcutSelectors()),
+                debounce: @js($plugin->getDebounce()),
+
+                init() {
+                    this.removeHook = Livewire.hook('morphed', ({ component }) => {
+                        if (component.id === this.$wire.$id) this.resultsChanged()
+                    })
+                    this.$nextTick(() => this.select(0))
+                },
+
+                destroy() {
+                    clearTimeout(this.timeout)
+                    this.removeHook?.()
+                },
+
+                shortcut(event) {
+                    // The text editors already use it to insert a link.
+                    if (event.defaultPrevented || (this.ignoreSelectors && event.target.closest?.(this.ignoreSelectors))) return
+                    if (event.key.toLowerCase() !== this.shortcutKey || ! (event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+
+                    event.preventDefault()
+                    this.$refs.input.focus()
+                    this.$refs.input.select()
+                    this.open()
+                },
+
+                open() {
+                    if (this.isOpen) return
+
+                    this.isOpen = true
+                    this.select(0)
+                },
+
+                close() {
+                    this.isOpen = false
+                    this.openWhenReady = null
+                },
+
+                // Livewire also announces the first load, when there is nothing to reset.
+                reset() {
+                    if (this.text !== '' && document.activeElement !== this.$refs.input) {
+                        this.text = ''
+                        this.changed()
+                    }
+
+                    this.close()
+                },
+
+                changed() {
+                    this.isOpen = true
+                    this.openWhenReady = null
+                    clearTimeout(this.timeout)
+                    this.timeout = setTimeout(() => this.search(), this.debounce)
+                },
+
+                search() {
+                    clearTimeout(this.timeout)
+                    this.$wire.$set('query', this.text)
+                },
+
+                isUpToDate() {
+                    return this.$refs.list.dataset.query === this.text
+                },
+
+                resultsChanged() {
+                    this.select(0)
+
+                    if (this.openWhenReady && this.isUpToDate()) this.follow(this.openWhenReady.newTab)
+                },
+
+                options() {
+                    return [...this.$refs.list.querySelectorAll('[role=option]')]
+                },
+
+                select(position, scroll = true) {
+                    const options = this.options()
+
+                    this.active = options.length ? (position + options.length) % options.length : null
+                    options.forEach((option, index) => option.setAttribute('aria-selected', index === this.active))
+
+                    if (scroll && this.active !== null) options[this.active].scrollIntoView({ block: 'nearest' })
+                },
+
+                // Enter may be pressed before the results of the last key arrive.
+                follow(newTab) {
+                    if (! this.isUpToDate()) {
+                        this.openWhenReady = { newTab }
+                        this.search()
+
+                        return
+                    }
+
+                    const option = this.options()[this.active]
+
+                    this.openWhenReady = null
+                    if (! option) return
+
+                    this.close()
+                    newTab ? window.open(option.href, '_blank', 'noopener') : window.location.assign(option.href)
+                },
+
+                keydown(event) {
+                    if (event.isComposing) return
+
+                    if (event.key === 'Escape') {
+                        event.preventDefault()
+                        this.isOpen ? this.close() : this.$refs.input.blur()
+                    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                        event.preventDefault()
+                        this.isOpen ? this.select(this.active + (event.key === 'ArrowDown' ? 1 : -1)) : this.open()
+                    } else if (event.key === 'Enter' && this.isOpen) {
+                        event.preventDefault()
+                        this.follow(event.ctrlKey || event.metaKey)
+                    }
+                },
+            }))
+        </script>
+    @endscript
+</div>
