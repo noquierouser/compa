@@ -23,16 +23,6 @@ pages, like VS Code.
 composer require noquierouser/compa
 ```
 
-Until the package is on Packagist, point Composer to the repository first and require the
-development branch:
-
-```bash
-composer config repositories.compa vcs https://github.com/noquierouser/compa.git
-composer require noquierouser/compa:dev-main
-```
-
-A local checkout works the same way with `composer config repositories.compa path ../compa`.
-
 Register the plugin on a panel:
 
 ```php

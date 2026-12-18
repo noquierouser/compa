@@ -1,6 +1,6 @@
 {
     "name": "noquierouser/compa",
-    "description": "Compa: a VS Code-style command palette for Filament panels. A fixed search bar that finds actions, pages and records through each resource's global search.",
+    "description": "A command palette for Filament panels: a search bar that finds actions, pages and records.",
     "keywords": ["filament", "livewire", "laravel", "command-palette", "search"],
     "license": "MIT",
     "authors": [
