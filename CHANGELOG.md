@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - First version: search bar with actions, pages and records for Filament 5 panels.
 - Panels with a top navigation get Filament's collapsible side menu instead.

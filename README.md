@@ -27,7 +27,7 @@ Until the package is on Packagist, point Composer to the repository first and re
 development branch:
 
 ```bash
-composer config repositories.compa vcs https://example.com/your/compa.git
+composer config repositories.compa vcs https://github.com/noquierouser/compa.git
 composer require noquierouser/compa:dev-main
 ```
 
