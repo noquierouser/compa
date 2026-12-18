@@ -35,7 +35,7 @@ class Palette
         $groups = [
             [(string) __('compa::palette.groups.actions'), $this->matching($this->actions($plugin), $text, $plugin)],
             [(string) __('compa::palette.groups.pages'), $this->matching($this->pages(), $text, $plugin)],
-            ...($isCommand || mb_strlen($text) < $plugin->getMinLength() ? [] : $this->records($text)),
+            ...($isCommand || $text === '' || mb_strlen($text) < $plugin->getMinLength() ? [] : $this->records($text)),
         ];
 
         // Two resources may share a label, so groups are merged instead of replaced.

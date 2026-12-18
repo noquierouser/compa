@@ -88,7 +88,15 @@ class NavigationTest extends TestCase
         $this->get('/admin/authors')
             ->assertOk()
             ->assertDontSee('fi-body-has-top-navigation')
-            ->assertSee('fi-body-has-sidebar-fully-collapsible-on-desktop');
+            ->assertSee('fi-body-has-sidebar-fully-collapsible-on-desktop')
+            ->assertSee('compa:menu-closed:admin');
+    }
+
+    public function test_the_menu_state_is_left_alone_without_a_top_navigation(): void
+    {
+        $this->actingAsUser();
+
+        $this->get('/admin/authors')->assertOk()->assertDontSee('compa:menu-closed');
     }
 
     public function test_results_follow_the_spa_mode_of_the_panel(): void

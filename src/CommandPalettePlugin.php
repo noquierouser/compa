@@ -53,6 +53,8 @@ class CommandPalettePlugin implements Plugin
 
     protected bool $hasIconPinnedActions = false;
 
+    protected bool $hasCollapsedTopNavigation = false;
+
     public function getId(): string
     {
         return self::ID;
@@ -80,6 +82,12 @@ class CommandPalettePlugin implements Plugin
                 fn (): string => Filament::auth()->check()
                     ? Blade::render('@livewire(\\'.CommandPalette::class.'::class)').view('compa::pinned-actions', ['plugin' => $this])->render()
                     : '',
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => $this->hasCollapsedTopNavigation
+                    ? view('compa::collapsed-menu', ['panel' => $panel->getId()])->render()
+                    : '',
             );
     }
 
@@ -88,6 +96,8 @@ class CommandPalettePlugin implements Plugin
         // The bar takes the middle of the top bar, so a top navigation moves behind the menu button.
         if ($panel->hasTopNavigation()) {
             $panel->topNavigation(false)->sidebarFullyCollapsibleOnDesktop();
+
+            $this->hasCollapsedTopNavigation = true;
         }
     }
 

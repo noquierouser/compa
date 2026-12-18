@@ -10,8 +10,13 @@
     <div class="compa-pinned">
         <style>
             .compa-pinned { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; }
-            .compa-pinned .fi-btn { max-width: 14rem; white-space: nowrap; }
-            .compa-pinned-label { overflow: hidden; text-overflow: ellipsis; }
+            .compa-pinned .fi-btn { max-width: 14rem; min-width: 0; white-space: nowrap; }
+            .compa-pinned-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+            /* With less room a long title must not reach the bar. */
+            @media (max-width: 80rem) {
+                .compa-pinned .fi-btn { max-width: 9rem; }
+            }
 
             @media (max-width: 40rem) {
                 .compa-pinned { display: none; }
@@ -34,6 +39,7 @@
                 tag="a"
                 size="sm"
                 :href="$items[0]->url"
+                :title="$items[0]->title"
                 :target="$items[0]->opensInNewTab ? '_blank' : null"
                 :icon="$items[0]->icon ?? Heroicon::OutlinedDocument"
             >

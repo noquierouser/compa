@@ -72,6 +72,16 @@ class ConfigurationTest extends TestCase
         $this->assertSame(['Actions' => ['Café menu']], $this->results('café menu'));
     }
 
+    public function test_records_are_not_listed_before_typing_even_without_a_minimum(): void
+    {
+        $this->actingAsUser();
+        CommandPalettePlugin::get()->minLength(0);
+        Author::factory()->create(['name' => 'Abcd']);
+
+        $this->assertArrayNotHasKey('Authors', $this->results(''));
+        $this->assertSame(['Authors' => ['Abcd']], $this->results('b'));
+    }
+
     public function test_the_query_is_capped_at_the_configured_length(): void
     {
         $this->actingAsUser();
@@ -80,6 +90,7 @@ class ConfigurationTest extends TestCase
 
         // "abcdefgh" is cut to "abcd" before searching, so it still matches.
         $this->assertSame(['Authors' => ['Abcd']], $this->results('abcdefgh'));
+        $this->assertSame('abcd', Livewire::test(CommandPalette::class)->set('query', 'abcdefgh')->get('query'));
     }
 
     public function test_prefix_may_have_several_characters(): void

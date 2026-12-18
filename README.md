@@ -41,7 +41,7 @@ shown on panels that use `->topbar(false)`. Results follow the panel's SPA mode.
 
 The bar takes the middle of the top bar, so it does not share it with a menu: on panels that
 use `->topNavigation()` the plugin switches the navigation to Filament's side menu, fully
-collapsible behind the menu button.
+collapsible behind the menu button. It starts closed; after that each browser remembers its state.
 
 Records are listed for the resources that Filament can search globally: those with a
 `$recordTitleAttribute` or `getGloballySearchableAttributes()`, and a view or edit page or a

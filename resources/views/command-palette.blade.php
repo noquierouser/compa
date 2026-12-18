@@ -1,5 +1,7 @@
 @php
     use Filament\Support\Enums\IconSize;
+    use Filament\Support\Facades\FilamentColor;
+    use Filament\Support\View\Components\ButtonComponent;
     use Filament\Support\Icons\Heroicon;
 
     use function Filament\Support\generate_href_html;
@@ -8,12 +10,15 @@
     /** @var \Noquierouser\Compa\CommandPalettePlugin $plugin */
     $prefix = $plugin->getCommandPrefix();
     $position = 0;
+    // The selected row uses the shades Filament picks for a primary button, which keep the text readable on any color.
+    $shades = ButtonComponent::make()->getColorMap(FilamentColor::getColor('primary') ?? []);
+    $shade = fn (string $slot, int $fallback): string => ($value = $shades[$slot] ?? $fallback) === 0 ? '#fff' : "var(--primary-{$value})";
     $count = array_sum(array_map(count(...), $groups));
 @endphp
 
 <div
     class="compa"
-    style="--compa-max-width: {{ $plugin->getMaxWidth() }}"
+    style="--compa-max-width: {{ $plugin->getMaxWidth() }}; --compa-selected: {{ $shade('bg', 600) }}; --compa-on-selected: {{ $shade('text', 0) }}; --compa-selected-dark: {{ $shade('dark:bg', 600) }}; --compa-on-selected-dark: {{ $shade('dark:text', 0) }}"
     x-data="compaPalette"
     x-on:keydown.window="shortcut($event)"
     x-on:click.outside="close()"
@@ -33,8 +38,8 @@
         .compa-group { padding: .5rem .5rem .25rem; font-size: .6875rem; font-weight: 600; color: var(--gray-500); }
         .compa-option { display: flex; align-items: center; gap: .625rem; padding: .4375rem .5rem; border-radius: .375rem; font-size: .875rem; color: var(--gray-950); scroll-margin-block: 2rem; }
         .compa-option svg { flex-shrink: 0; color: var(--gray-500); }
-        .compa-option[aria-selected='true'] { background: var(--primary-600); color: #fff; }
-        .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
+        .compa-option[aria-selected='true'] { background: var(--compa-selected); color: var(--compa-on-selected); }
+        .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: inherit; }
         .compa-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .compa-detail { flex-shrink: 1; min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--gray-500); }
         .compa-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -49,7 +54,8 @@
         .dark .compa-key { border-color: rgb(255 255 255 / .2); }
         .dark .compa-panel { border-color: rgb(255 255 255 / .15); background: var(--gray-900); }
         .dark .compa-help { border-color: rgb(255 255 255 / .1); }
-        .dark .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: #fff; }
+        .dark .compa-option[aria-selected='true'] { background: var(--compa-selected-dark); color: var(--compa-on-selected-dark); }
+        .dark .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: inherit; }
 
         /* From this width there is room for the bar in the middle of the window. */
         @media (min-width: 64rem) {
@@ -59,6 +65,8 @@
 
         @media (max-width: 40rem) {
             .compa-key, .compa-help { display: none; }
+            /* Smaller text makes mobile browsers zoom the page when the field is focused. */
+            .compa-input { font-size: 1rem; }
             .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; }
         }
     </style>
@@ -170,6 +178,8 @@
 
                 shortcut(event) {
                     // The text editors already use it to insert a link.
+                    // An open modal keeps the focus inside it, so the bar could not be used anyway.
+                    if (document.querySelector('.fi-modal-open')) return
                     if (typeof event.key !== 'string' || event.defaultPrevented || (this.ignoreSelectors && event.target.closest?.(this.ignoreSelectors))) return
                     if (! this.isShortcutKey(event) || ! (event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
 
