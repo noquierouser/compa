@@ -1,4 +1,5 @@
 @php
+    use Noquierouser\Compa\Support\Text;
     use Filament\Support\Enums\IconSize;
     use Filament\Support\Facades\FilamentColor;
     use Filament\Support\View\Components\ButtonComponent;
@@ -97,7 +98,7 @@
             autocomplete="off"
             spellcheck="false"
             role="combobox"
-            aria-label="{{ __('compa::palette.aria.search') }}"
+            aria-label="{{ Text::get('aria.search') }}"
             aria-autocomplete="list"
             aria-controls="compa-list"
             x-bind:aria-expanded="isOpen && active !== null"
@@ -114,7 +115,7 @@
             {{-- A listbox must hold options, so without results it is only a container. --}}
             @if ($count > 0)
                 role="listbox"
-                aria-label="{{ __('compa::palette.aria.results') }}"
+                aria-label="{{ Text::get('aria.results') }}"
             @endif
             x-bind:class="{ 'compa-stale': isOpen && shown !== text }"
             x-bind:aria-busy="isOpen && shown !== text"
@@ -150,15 +151,15 @@
 
         {{-- Outside the listbox, which may only hold options, and announced on every change. --}}
         <p @class(['compa-empty' => $count === 0, 'compa-status' => $count > 0]) role="status" aria-live="polite">
-            {{ $count === 0 ? __('compa::palette.empty', ['query' => trim($query)]) : trans_choice('compa::palette.count', $count, ['count' => $count]) }}
+            {{ $count === 0 ? Text::get('empty', ['query' => trim($query)]) : Text::get('count', ['count' => $count], $count) }}
         </p>
 
         <div class="compa-help">
-            <span>↑ ↓ {{ __('compa::palette.help.move') }}</span>
-            <span>Enter {{ __('compa::palette.help.open') }}</span>
-            <span>Esc {{ __('compa::palette.help.close') }}</span>
+            <span>↑ ↓ {{ Text::get('help.move') }}</span>
+            <span>Enter {{ Text::get('help.open') }}</span>
+            <span>Esc {{ Text::get('help.close') }}</span>
             @if (filled($prefix))
-                <span>{{ $prefix }} {{ __('compa::palette.help.command') }}</span>
+                <span>{{ $prefix }} {{ Text::get('help.command') }}</span>
             @endif
         </div>
     </div>

@@ -23,6 +23,16 @@ pages, like VS Code.
 composer require noquierouser/compa
 ```
 
+Until the package is on Packagist, point Composer to the repository first and require the
+development branch:
+
+```bash
+composer config repositories.compa vcs https://example.com/your/compa.git
+composer require noquierouser/compa:dev-main
+```
+
+A local checkout works the same way with `composer config repositories.compa path ../compa`.
+
 Register the plugin on a panel:
 
 ```php
@@ -112,7 +122,8 @@ Records are not affected: each resource's own global search decides how they mat
 
 ## Translations and views
 
-The interface ships in English (`en`) and Spanish (`es`). Publish to override:
+The interface ships in English (`en`) and Spanish (`es`). A regional locale such as `es_CL` uses the
+texts of its language. Publish to override:
 
 ```bash
 php artisan vendor:publish --tag=compa-translations

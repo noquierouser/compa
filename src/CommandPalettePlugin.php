@@ -10,6 +10,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
 use Noquierouser\Compa\Livewire\CommandPalette;
 use Noquierouser\Compa\Support\SearchText;
+use Noquierouser\Compa\Support\Text;
 
 /**
  * Registers the command palette on a Filament panel:
@@ -238,7 +239,7 @@ class CommandPalettePlugin implements Plugin
 
     public function getPinnedActionsLabel(): string
     {
-        return (string) (value($this->pinnedActionsLabel) ?? __('compa::palette.groups.actions'));
+        return (string) (value($this->pinnedActionsLabel) ?? Text::get('groups.actions'));
     }
 
     public function hasIconPinnedActions(): bool
@@ -248,7 +249,7 @@ class CommandPalettePlugin implements Plugin
 
     public function getPlaceholder(): string
     {
-        return (string) (value($this->placeholder) ?? __('compa::palette.placeholder'));
+        return (string) (value($this->placeholder) ?? Text::get('placeholder'));
     }
 
     public function getCommandPrefix(): string

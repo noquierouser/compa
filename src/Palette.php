@@ -9,6 +9,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
+use Noquierouser\Compa\Support\Text;
 
 /**
  * What the search bar offers. Records come from the global search of each
@@ -33,8 +34,8 @@ class Palette
         }
 
         $groups = [
-            [(string) __('compa::palette.groups.actions'), $this->matching($this->actions($plugin), $text, $plugin)],
-            [(string) __('compa::palette.groups.pages'), $this->matching($this->pages(), $text, $plugin)],
+            [Text::get('groups.actions'), $this->matching($this->actions($plugin), $text, $plugin)],
+            [Text::get('groups.pages'), $this->matching($this->pages(), $text, $plugin)],
             ...($isCommand || $text === '' || mb_strlen($text) < $plugin->getMinLength() ? [] : $this->records($text)),
         ];
 

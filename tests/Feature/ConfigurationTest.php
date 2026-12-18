@@ -144,6 +144,22 @@ class ConfigurationTest extends TestCase
         $this->assertSame(['Acciones', 'Ir a'], array_keys($this->results('')));
     }
 
+    public function test_a_regional_locale_uses_the_texts_of_its_language(): void
+    {
+        $this->actingAsUser();
+
+        foreach (['es_CL', 'es-MX'] as $locale) {
+            $this->app->setLocale($locale);
+
+            $this->assertSame(['Acciones', 'Ir a'], array_keys($this->results('')));
+            Livewire::test(CommandPalette::class)->assertSee('4 resultados')->assertSee('Buscar…');
+        }
+
+        $this->app->setLocale('pt_BR');
+
+        $this->assertSame(['Actions', 'Go to'], array_keys($this->results('')));
+    }
+
     public function test_placeholder_is_configurable(): void
     {
         $this->actingAsUser();

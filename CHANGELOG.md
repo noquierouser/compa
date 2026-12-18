@@ -17,3 +17,4 @@
 - The default normalization folds accents of any language.
 - Results of an earlier text are dimmed while the new ones are on their way.
 - Without results the list is no longer exposed as an empty listbox.
+- A regional locale such as `es_CL` uses the texts of its language instead of the fallback.
