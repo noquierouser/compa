@@ -3,6 +3,7 @@
 namespace Noquierouser\Compa\Support;
 
 use Illuminate\Support\Str;
+use Normalizer;
 
 /**
  * The palette's default text normalization. A project can replace it with
@@ -21,6 +22,7 @@ class SearchText
         'ó' => 'o', 'ö' => 'o', 'ô' => 'o', 'õ' => 'o', 'ø' => 'o',
         'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
         'ñ' => 'n', 'ç' => 'c',
+        'ł' => 'l', 'đ' => 'd', 'ß' => 'ss', 'æ' => 'ae', 'œ' => 'oe', 'ı' => 'i',
         '´' => "'", '`' => "'", '’' => "'",
     ];
 
@@ -31,6 +33,13 @@ class SearchText
      */
     public static function fold(string $text): string
     {
-        return strtr(Str::lower(Str::squish($text)), self::REPLACEMENTS);
+        $text = Str::lower(Str::squish($text));
+
+        // Splits every other accented letter into the letter and its mark, and drops the mark.
+        if (class_exists(Normalizer::class)) {
+            $text = preg_replace('/\p{Mn}+/u', '', Normalizer::normalize($text, Normalizer::FORM_D) ?: $text) ?? $text;
+        }
+
+        return strtr($text, self::REPLACEMENTS);
     }
 }

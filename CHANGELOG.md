@@ -11,3 +11,7 @@
 - The menu that replaces a top navigation starts closed.
 - The selected row keeps a readable contrast on any primary color.
 - The shortcut is ignored while a modal is open.
+- The bar gives way to the logo, the menu and the buttons when they need its room.
+- On small screens the list hangs from the top bar, wherever it is.
+- The selected row is visible in forced colors mode.
+- The default normalization folds accents of any language.

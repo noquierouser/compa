@@ -7,6 +7,7 @@ use LogicException;
 use Noquierouser\Compa\CommandPalettePlugin;
 use Noquierouser\Compa\Livewire\CommandPalette;
 use Noquierouser\Compa\PaletteAction;
+use Noquierouser\Compa\Support\SearchText;
 use Noquierouser\Compa\Tests\Fixtures\Models\Author;
 use Noquierouser\Compa\Tests\TestCase;
 
@@ -58,6 +59,14 @@ class ConfigurationTest extends TestCase
         ]);
 
         $this->assertSame('/panel/thing', $this->paletteGroups()['Actions'][0]->url);
+    }
+
+    public function test_default_normalization_folds_accents_of_any_language(): void
+    {
+        $this->assertSame('aeiou nandu', SearchText::fold('ÁÉÍÓÚ  Ñandú'));
+        $this->assertSame('lodz zizek ase celik', SearchText::fold('Łódź Žižek Åse Çelik'));
+        $this->assertSame('strasse oeuvre aesir istanbul', SearchText::fold('Straße Œuvre Æsir İstanbul'));
+        $this->assertSame('ελλαδα', SearchText::fold('Ελλάδα'));
     }
 
     public function test_the_normalization_can_be_replaced(): void

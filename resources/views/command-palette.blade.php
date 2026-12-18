@@ -57,17 +57,24 @@
         .dark .compa-option[aria-selected='true'] { background: var(--compa-selected-dark); color: var(--compa-on-selected-dark); }
         .dark .compa-option[aria-selected='true'] :is(svg, .compa-detail) { color: inherit; }
 
-        /* From this width there is room for the bar in the middle of the window. */
+        /* From this width there is room for the bar in the middle of the window. The script narrows or moves it when its neighbours need the space. */
         @media (min-width: 64rem) {
             .fi-topbar { position: relative; }
-            .compa { position: absolute; left: 50%; width: min(var(--compa-max-width, 40rem), 42vw); max-width: none; margin: 0; transform: translateX(-50%); }
+            .compa { position: absolute; left: var(--compa-left, 50%); width: var(--compa-width, min(var(--compa-max-width, 40rem), 42vw)); max-width: none; margin: 0; transform: translateX(var(--compa-shift, -50%)); }
         }
 
+        /* The list hangs from the top bar, wherever it is, and takes the width of the window. */
         @media (max-width: 40rem) {
+            .fi-topbar { position: relative; }
+            .compa { position: static; }
             .compa-key, .compa-help { display: none; }
             /* Smaller text makes mobile browsers zoom the page when the field is focused. */
             .compa-input { font-size: 1rem; }
-            .compa-panel { position: fixed; inset-inline: .5rem; top: 3.75rem; }
+            .compa-panel { inset-inline: .5rem; top: calc(100% - .25rem); }
+        }
+
+        @media (forced-colors: active) {
+            .compa-option[aria-selected='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
         }
     </style>
 
@@ -159,6 +166,7 @@
                 openWhenReady: null,
                 timeout: null,
                 removeHook: null,
+                observer: null,
                 shortcutKey: @js($plugin->getShortcut()),
                 keyLabel: @js(mb_strtoupper($plugin->getShortcut())),
                 ignoreSelectors: @js($plugin->getIgnoreShortcutSelectors()),
@@ -169,11 +177,60 @@
                         if (component.id === this.$wire.$id) this.resultsChanged()
                     })
                     this.$nextTick(() => this.select(0))
+
+                    this.observer = new ResizeObserver(() => this.layout())
+                    this.neighbours().forEach((node) => this.observer.observe(node))
+                    this.observer.observe(this.$el.closest('.fi-topbar') ?? document.body)
+                },
+
+                // Everything else in the top bar, on either side of the bar.
+                neighbours() {
+                    const topbar = this.$el.closest('.fi-topbar')
+
+                    return topbar
+                        ? [...topbar.querySelectorAll(':scope > *, .fi-topbar-end > *')].filter((node) => ! node.contains(this.$el))
+                        : []
+                },
+
+                // Centered, unless the logo, the menu or the buttons need part of that room.
+                layout() {
+                    const topbar = this.$el.closest('.fi-topbar')
+                    const style = this.$el.style
+
+                    for (const name of ['--compa-left', '--compa-width', '--compa-shift']) style.removeProperty(name)
+
+                    if (! topbar || ! window.matchMedia('(min-width: 64rem)').matches) return
+
+                    const gap = 16
+                    const bounds = topbar.getBoundingClientRect()
+                    const natural = this.$el.getBoundingClientRect()
+                    const middle = bounds.left + bounds.width / 2
+                    let start = bounds.left + gap
+                    let end = bounds.right - gap
+
+                    for (const node of this.neighbours()) {
+                        const box = node.getBoundingClientRect()
+
+                        if (! box.width || ! box.height) continue
+
+                        if ((box.left + box.right) / 2 < middle) start = Math.max(start, box.right + gap)
+                        else end = Math.min(end, box.left - gap)
+                    }
+
+                    const width = Math.max(Math.min(natural.width, end - start), 0)
+                    const left = Math.min(Math.max(natural.left, start), end - width)
+
+                    if (Math.abs(width - natural.width) < 1 && Math.abs(left - natural.left) < 1) return
+
+                    style.setProperty('--compa-left', `${left - bounds.left}px`)
+                    style.setProperty('--compa-width', `${width}px`)
+                    style.setProperty('--compa-shift', '0')
                 },
 
                 destroy() {
                     clearTimeout(this.timeout)
                     this.removeHook?.()
+                    this.observer?.disconnect()
                 },
 
                 shortcut(event) {
