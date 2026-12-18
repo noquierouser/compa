@@ -34,7 +34,9 @@
         .compa-input::placeholder { color: var(--gray-500); }
         .compa-key { flex-shrink: 0; padding: .0625rem .375rem; border: 1px solid var(--gray-300); border-radius: .25rem; font-size: .6875rem; line-height: 1rem; color: var(--gray-500); }
         .compa-panel { position: absolute; inset-inline: 0; top: calc(100% + .375rem); z-index: 40; overflow: hidden; border: 1px solid var(--gray-200); border-radius: .5rem; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
-        .compa-list { max-height: min(28rem, 70vh); overflow-y: auto; padding: .25rem; }
+        .compa-list { max-height: min(28rem, 70vh); overflow-y: auto; padding: .25rem; transition: opacity .15s; }
+        /* Dims the results of an earlier text, but only when the new ones take a while. */
+        .compa-stale { opacity: .5; transition-delay: .4s; }
         .compa-group { padding: .5rem .5rem .25rem; font-size: .6875rem; font-weight: 600; color: var(--gray-500); }
         .compa-option { display: flex; align-items: center; gap: .625rem; padding: .4375rem .5rem; border-radius: .375rem; font-size: .875rem; color: var(--gray-950); scroll-margin-block: 2rem; }
         .compa-option svg { flex-shrink: 0; color: var(--gray-500); }
@@ -98,7 +100,7 @@
             aria-label="{{ __('compa::palette.aria.search') }}"
             aria-autocomplete="list"
             aria-controls="compa-list"
-            x-bind:aria-expanded="isOpen"
+            x-bind:aria-expanded="isOpen && active !== null"
             x-bind:aria-activedescendant="isOpen && active !== null ? `compa-option-${active}` : null"
         />
 
@@ -109,8 +111,13 @@
         <div
             id="compa-list"
             class="compa-list"
-            role="listbox"
-            aria-label="{{ __('compa::palette.aria.results') }}"
+            {{-- A listbox must hold options, so without results it is only a container. --}}
+            @if ($count > 0)
+                role="listbox"
+                aria-label="{{ __('compa::palette.aria.results') }}"
+            @endif
+            x-bind:class="{ 'compa-stale': isOpen && shown !== text }"
+            x-bind:aria-busy="isOpen && shown !== text"
             x-ref="list"
             data-query="{{ $query }}"
         >
@@ -162,6 +169,7 @@
                 isOpen: false,
                 isMac: /mac/i.test(navigator.platform),
                 text: '',
+                shown: '',
                 active: 0,
                 openWhenReady: null,
                 timeout: null,
@@ -294,6 +302,7 @@
                 },
 
                 resultsChanged() {
+                    this.shown = this.$refs.list.dataset.query
                     this.select(0)
 
                     if (this.openWhenReady && this.isUpToDate()) this.follow(this.openWhenReady.newTab)

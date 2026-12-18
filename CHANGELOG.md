@@ -15,3 +15,5 @@
 - On small screens the list hangs from the top bar, wherever it is.
 - The selected row is visible in forced colors mode.
 - The default normalization folds accents of any language.
+- Results of an earlier text are dimmed while the new ones are on their way.
+- Without results the list is no longer exposed as an empty listbox.
